@@ -1,26 +1,56 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LayoutDashboard, Plus, AlertTriangle, FileText, CheckCircle, Clock, Activity } from 'lucide-react';
 import CaseHistoryCard from '../components/dashboard/CaseHistoryCard';
-import { CASE_HISTORY } from '../data/legalData';
-import { useLanguage } from '../context/LanguageContext';
+import { apiRequest, useAuth } from '../context/AuthContext';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 
-const STATUS_FILTERS = ['All', 'Active', 'Pending', 'Under Review', 'Notice Sent', 'Resolved'];
+const STATUS_FILTERS = ['All', 'Draft', 'Active', 'Pending', 'Under Review', 'Notice Sent', 'Resolved'];
 
 const STATS = [
-  { icon: Activity, label: 'Total Cases', labelHi: 'कुल मामले', value: 6, color: 'text-navy-600 bg-navy-50' },
-  { icon: Clock, label: 'Active', labelHi: 'सक्रिय', value: 1, color: 'text-blue-600 bg-blue-50' },
-  { icon: AlertTriangle, label: 'Pending', labelHi: 'लंबित', value: 2, color: 'text-amber-600 bg-amber-50' },
-  { icon: CheckCircle, label: 'Resolved', labelHi: 'हल हुए', value: 2, color: 'text-green-600 bg-green-50' },
+  { icon: Activity, label: 'Total Cases', labelHi: 'कुल मामले', color: 'text-navy-600 bg-navy-50' },
+  { icon: Clock, label: 'Active', labelHi: 'सक्रिय', color: 'text-blue-600 bg-blue-50' },
+  { icon: AlertTriangle, label: 'Pending', labelHi: 'लंबित', color: 'text-amber-600 bg-amber-50' },
+  { icon: CheckCircle, label: 'Resolved', labelHi: 'हल हुए', color: 'text-green-600 bg-green-50' },
 ];
 
 export default function DashboardPage() {
-  const { lang } = useLanguage();
+  const { user, token, logout } = useAuth();
+  const [cases, setCases] = useState([]);
+  const [caseError, setCaseError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
   const [statusFilter, setStatusFilter] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const filtered = CASE_HISTORY.filter((c) => {
+  useEffect(() => {
+    const controller = new AbortController();
+    apiRequest('/cases', { token, signal: controller.signal })
+      .then((items) => {
+        if (controller.signal.aborted) return;
+        setCases(items.map((item) => ({
+          id: item.id,
+          hasNoticeDraft: item.has_notice_draft,
+          title: item.problem_text,
+          category: item.legal_category || 'Uncategorized',
+          status: item.status,
+          caseNumber: String(item.id),
+          date: new Date(item.created_at).toLocaleDateString('en-IN'),
+        })));
+        setLoading(false);
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        if (error.status === 401) logout();
+        else {
+          setCaseError('Could not load your cases.');
+          setLoading(false);
+        }
+      });
+    return () => controller.abort();
+  }, [token, logout, attempt]);
+
+  const filtered = cases.filter((c) => {
     const matchesStatus = statusFilter === 'All' || c.status === statusFilter;
     const matchesSearch = searchQuery === '' ||
       c.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -45,14 +75,14 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* User Profile stub */}
+            {/* User Profile */}
             <div className="flex items-center gap-3 bg-navy-600 rounded-xl px-4 py-2.5">
               <div className="w-9 h-9 bg-saffron-400 rounded-full flex items-center justify-center text-navy-700 font-bold text-sm">
-                RK
+                {user.name.split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase()}
               </div>
               <div>
-                <p className="text-white text-sm font-medium">Rahul Kumar</p>
-                <p className="text-gray-400 text-xs">rahul@example.com</p>
+                <p className="text-white text-sm font-medium">{user.name}</p>
+                <p className="text-gray-400 text-xs">{user.email}</p>
               </div>
             </div>
           </div>
@@ -64,7 +94,7 @@ export default function DashboardPage() {
                 <div className={clsx('w-8 h-8 rounded-lg flex items-center justify-center mb-2', stat.color)}>
                   <stat.icon className="w-4 h-4" />
                 </div>
-                <p className="text-2xl font-bold text-white">{stat.value}</p>
+                <p className="text-2xl font-bold text-white">{loading || caseError ? '—' : stat.label === 'Total Cases' ? cases.length : cases.filter((item) => item.status === stat.label).length}</p>
                 <p className="text-xs text-gray-400">{stat.label}</p>
                 <p className="text-[10px] text-gray-500 font-hindi">{stat.labelHi}</p>
               </div>
@@ -125,16 +155,27 @@ export default function DashboardPage() {
             >
               {s}
               {s === 'All' ? (
-                <span className="ml-1.5 opacity-60">{CASE_HISTORY.length}</span>
+                <span className="ml-1.5 opacity-60">{cases.length}</span>
               ) : (
-                <span className="ml-1.5 opacity-60">{CASE_HISTORY.filter((c) => c.status === s).length}</span>
+                <span className="ml-1.5 opacity-60">{cases.filter((c) => c.status === s).length}</span>
               )}
             </button>
           ))}
         </div>
 
         {/* Case List */}
-        {filtered.length > 0 ? (
+        {loading ? (
+          <p role="status" className="py-10 text-center text-gray-500">Loading your cases…</p>
+        ) : caseError ? (
+          <div className="py-10 text-center">
+            <p role="alert">{caseError}</p>
+            <button type="button" className="btn-outline mt-3" onClick={() => {
+              setLoading(true);
+              setCaseError('');
+              setAttempt((previous) => previous + 1);
+            }}>Retry</button>
+          </div>
+        ) : filtered.length > 0 ? (
           <div className="space-y-4">
             {filtered.map((c) => (
               <CaseHistoryCard key={c.id} caseItem={c} />

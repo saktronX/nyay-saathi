@@ -1,7 +1,9 @@
 import { Download, FileText, Calendar, ChevronRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 
 const STATUS_STYLES = {
+  Draft: 'bg-gray-100 text-gray-700 border-gray-200',
   'Active': 'bg-blue-50 text-blue-700 border-blue-200',
   'Resolved': 'bg-green-50 text-green-700 border-green-200',
   'Pending': 'bg-amber-50 text-amber-700 border-amber-200',
@@ -10,6 +12,7 @@ const STATUS_STYLES = {
 };
 
 const STATUS_HI = {
+  Draft: 'मसौदा',
   'Active': 'सक्रिय',
   'Resolved': 'हल हुआ',
   'Pending': 'लंबित',
@@ -20,7 +23,7 @@ const STATUS_HI = {
 export default function CaseHistoryCard({ caseItem }) {
   const {
     id, title, titleHi, date, status, category, categoryHi,
-    caseNumber, documents = [], lastUpdate,
+    caseNumber, documents = [], lastUpdate, hasNoticeDraft,
   } = caseItem;
 
   const statusStyle = STATUS_STYLES[status] || 'bg-gray-50 text-gray-600 border-gray-200';
@@ -41,7 +44,7 @@ export default function CaseHistoryCard({ caseItem }) {
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2">
               <span className="text-[10px] bg-navy-50 text-navy-600 px-2 py-0.5 rounded-full border border-navy-100">
                 {category}
-                <span className="font-hindi ml-1 text-gray-400">/ {categoryHi}</span>
+                {categoryHi && <span className="font-hindi ml-1 text-gray-400">/ {categoryHi}</span>}
               </span>
               <span className="text-xs text-gray-400 flex items-center gap-1">
                 <Calendar className="w-3 h-3" />
@@ -60,7 +63,11 @@ export default function CaseHistoryCard({ caseItem }) {
             {status}
             <span className="font-hindi font-normal ml-1 opacity-70">/ {STATUS_HI[status]}</span>
           </span>
-          <ChevronRight className="w-4 h-4 text-gray-300" />
+          {hasNoticeDraft && (
+            <Link to={`/notice-generator?draft=${id}`} className="inline-flex items-center gap-1 text-xs font-semibold text-navy-700 hover:underline">
+              Open draft <ChevronRight className="w-4 h-4" />
+            </Link>
+          )}
         </div>
       </div>
 

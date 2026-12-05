@@ -5,9 +5,12 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Integer,
+    JSON,
     String,
     Text,
+    false,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -84,3 +87,5 @@ class Lawyer(Base):
     specialization: Mapped[str] = mapped_column(String(255), nullable=True)
     contact: Mapped[str] = mapped_column(String(100), nullable=True)
     verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    languages: Mapped[list[str]] = mapped_column(JSON, default=list, server_default=text("'[]'"), nullable=False)
+    free_consultation: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False)

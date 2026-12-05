@@ -131,3 +131,26 @@
 .step-line.active {
   @apply bg-navy-500;
 }
+
+@media print {
+  #root:has(#notice-preview) *:not(#notice-preview, #notice-preview *, :has(#notice-preview)) {
+    display: none !important;
+  }
+
+  #root:has(#notice-preview),
+  #root :has(#notice-preview),
+  #notice-preview {
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: white !important;
+    animation: none !important;
+    overflow: visible !important;
+  }
+}

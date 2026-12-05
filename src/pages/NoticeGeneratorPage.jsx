@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { FileText, Download, CheckCircle2, Circle, AlertTriangle, ChevronRight } from 'lucide-react';
-import { useLanguage } from '../context/LanguageContext';
+import { useEffect, useState } from 'react';
+import { FileText, Download, CheckCircle2, AlertTriangle, ChevronRight } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { apiRequest, useAuth } from '../context/AuthContext';
 
 const NOTICE_TYPES = [
   { id: 'consumer', labelEn: 'Consumer Complaint', labelHi: 'उपभोक्ता शिकायत' },
@@ -93,7 +94,7 @@ function NoticePreview({ data }) {
         I hereby serve you this legal notice in connection with the matter described herein.
       </p>
 
-      <p className="mb-4 text-gray-700">
+      <p className="mb-4 whitespace-pre-wrap break-words text-gray-700">
         {data.grievanceDetails || '[Grievance details will appear here...]'}
       </p>
 
@@ -111,40 +112,129 @@ function NoticePreview({ data }) {
   );
 }
 
-export default function NoticeGeneratorPage() {
-  const { lang } = useLanguage();
-  const [step, setStep] = useState(1);
-  const [data, setData] = useState({
-    noticeType: '',
-    senderName: '', senderPhone: '', senderEmail: '', senderAddress: '', senderCity: '', senderState: '',
-    respondentName: '', respondentAddress: '', respondentDesignation: '',
-    grievanceDetails: '', demand: '', amount: '',
-  });
+const EMPTY_DRAFT = {
+  noticeType: '',
+  senderName: '', senderPhone: '', senderEmail: '', senderAddress: '', senderCity: '', senderState: '',
+  respondentName: '', respondentAddress: '', respondentDesignation: '',
+  grievanceDetails: '', demand: '', amount: '',
+};
 
-  const update = (field, value) => setData((prev) => ({ ...prev, [field]: value }));
-
-  const InputField = ({ label, labelHi, field, type = 'text', placeholder, required }) => (
+function InputField({ label, labelHi, field, type = 'text', placeholder, required, value, onChange }) {
+  return (
     <div>
-      <label className="block text-sm font-medium text-gray-700 mb-1">
+      <label htmlFor={field} className="block text-sm font-medium text-gray-700 mb-1">
         {label} {required && <span className="text-red-500">*</span>}
         <span className="hindi-label">{labelHi}</span>
       </label>
       <input
+        id={field}
         type={type}
-        value={data[field]}
-        onChange={(e) => update(field, e.target.value)}
+        value={value}
+        onChange={(event) => onChange(field, event.target.value)}
         placeholder={placeholder}
         className="input-field"
-        aria-label={label}
+        aria-required={required}
       />
     </div>
   );
+}
+
+export default function NoticeGeneratorPage() {
+  const [params] = useSearchParams();
+  const draftId = params.get('draft');
+  const { user, checking, error, token, logout } = useAuth();
+  const [loaded, setLoaded] = useState(null);
+  const [loadError, setLoadError] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!draftId || !user || !/^[1-9]\d{0,9}$/.test(draftId)) return;
+    const controller = new AbortController();
+    apiRequest(`/cases/${draftId}/notice-draft`, { token, signal: controller.signal })
+      .then((draft) => {
+        if (!controller.signal.aborted) setLoaded({ draftId, token, draft });
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        if (error.status === 401) logout();
+        else setLoadError({ draftId, token, message: error.message });
+      });
+    return () => controller.abort();
+  }, [draftId, user, token, logout, attempt]);
+
+  if (!draftId) return <NoticeEditor key="new" />;
+  if (checking) return <p className="p-8 text-center" role="status">Checking your session…</p>;
+  if (error || !user) {
+    return <p className="p-8 text-center"><Link to="/login" className="btn-primary">Sign in to open your draft</Link></p>;
+  }
+  if (!/^[1-9]\d{0,9}$/.test(draftId)) {
+    return <p role="alert" className="p-8 text-center">Notice draft not found.</p>;
+  }
+  if (loadError?.draftId === draftId && loadError.token === token) {
+    return (
+      <div className="p-8 text-center">
+        <p role="alert">{loadError.message}</p>
+        <button className="btn-outline m-2" onClick={() => {
+          setLoadError(null);
+          setAttempt((previous) => previous + 1);
+        }}>Retry</button>
+        <Link to="/dashboard" className="btn-outline m-2">My Cases</Link>
+      </div>
+    );
+  }
+  if (loaded?.draftId !== draftId || loaded.token !== token) {
+    return <p className="p-8 text-center" role="status">Loading your draft…</p>;
+  }
+  return <NoticeEditor key={draftId} initialCaseId={draftId} initialDraft={loaded.draft} />;
+}
+
+function NoticeEditor({ initialCaseId, initialDraft }) {
+  const { user, token, logout } = useAuth();
+  const { step: initialStep = 1, ...initialData } = initialDraft || EMPTY_DRAFT;
+  const [step, setStep] = useState(initialStep);
+  const [data, setData] = useState(initialData);
+  const [caseId, setCaseId] = useState(initialCaseId);
+  const [saving, setSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState(null);
+
+  function update(field, value) {
+    setSaveMessage(null);
+    setData((previous) => ({ ...previous, [field]: value }));
+  }
+
+  async function saveDraft() {
+    if (!user || !data.noticeType || saving) return;
+    setSaving(true);
+    setSaveMessage(null);
+    try {
+      const path = caseId ? `/cases/${caseId}/notice-draft` : '/cases/notice-drafts';
+      const result = await apiRequest(path, {
+        token,
+        method: caseId ? 'PUT' : 'POST',
+        body: { ...data, step },
+      });
+      setCaseId(result.case_id);
+      setSaveMessage({ text: 'Draft saved.' });
+    } catch (error) {
+      if (error.status === 401) logout();
+      setSaveMessage({ error: true, text: error.status === 401 ? 'Your session expired. Sign in again.' : error.message });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function startOver() {
+    setStep(1);
+    setData(EMPTY_DRAFT);
+    setCaseId(undefined);
+    setSaveMessage(null);
+  }
 
   const canProceed = () => {
     if (step === 1) return !!data.noticeType;
-    if (step === 2) return data.senderName && data.senderPhone && data.senderAddress;
-    if (step === 3) return data.respondentName && data.respondentAddress;
-    if (step === 4) return data.grievanceDetails.length > 20;
+    if (step === 2) return [data.senderName, data.senderPhone, data.senderAddress, data.senderCity, data.senderState].every((value) => value.trim());
+    if (step === 3) return data.respondentName.trim() && data.respondentAddress.trim();
+    if (step === 4) return data.grievanceDetails.trim().length >= 20;
     return true;
   };
 
@@ -183,7 +273,7 @@ export default function NoticeGeneratorPage() {
         <StepIndicator current={step} />
 
         {/* Step content */}
-        <div className="card p-6 md:p-8">
+        <fieldset disabled={saving} className="card min-w-0 p-6 md:p-8">
           {/* Step 1: Notice Type */}
           {step === 1 && (
             <div>
@@ -224,9 +314,9 @@ export default function NoticeGeneratorPage() {
               <h2 className="font-bold text-navy-700 text-lg mb-1">Your Details</h2>
               <p className="text-gray-400 text-xs font-hindi mb-6">आपकी जानकारी (नोटिस भेजने वाला)</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                <InputField label="Full Name" labelHi="पूरा नाम" field="senderName" placeholder="Rahul Kumar" required />
-                <InputField label="Phone Number" labelHi="फोन नंबर" field="senderPhone" type="tel" placeholder="+91 98765 43210" required />
-                <InputField label="Email Address" labelHi="ईमेल पता" field="senderEmail" type="email" placeholder="rahul@example.com" />
+                <InputField label="Full Name" labelHi="पूरा नाम" field="senderName" value={data.senderName} onChange={update} placeholder="Rahul Kumar" required />
+                <InputField label="Phone Number" labelHi="फोन नंबर" field="senderPhone" value={data.senderPhone} onChange={update} type="tel" placeholder="+91 98765 43210" required />
+                <InputField label="Email Address" labelHi="ईमेल पता" field="senderEmail" value={data.senderEmail} onChange={update} type="email" placeholder="rahul@example.com" />
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     State <span className="text-red-500">*</span>
@@ -238,7 +328,7 @@ export default function NoticeGeneratorPage() {
                   </select>
                 </div>
                 <div className="sm:col-span-2">
-                  <InputField label="City" labelHi="शहर" field="senderCity" placeholder="New Delhi" required />
+                  <InputField label="City" labelHi="शहर" field="senderCity" value={data.senderCity} onChange={update} placeholder="New Delhi" required />
                 </div>
                 <div className="sm:col-span-2">
                   <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -264,8 +354,8 @@ export default function NoticeGeneratorPage() {
               <h2 className="font-bold text-navy-700 text-lg mb-1">Respondent Details</h2>
               <p className="text-gray-400 text-xs font-hindi mb-6">प्रतिवादी की जानकारी (जिसे नोटिस भेजना है)</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                <InputField label="Name / Company Name" labelHi="नाम / कंपनी का नाम" field="respondentName" placeholder="ABC Electronics Pvt. Ltd." required />
-                <InputField label="Designation / Role" labelHi="पद / भूमिका" field="respondentDesignation" placeholder="Manager / Company / Employer" />
+                <InputField label="Name / Company Name" labelHi="नाम / कंपनी का नाम" field="respondentName" value={data.respondentName} onChange={update} placeholder="ABC Electronics Pvt. Ltd." required />
+                <InputField label="Designation / Role" labelHi="पद / भूमिका" field="respondentDesignation" value={data.respondentDesignation} onChange={update} placeholder="Manager / Company / Employer" />
                 <div className="sm:col-span-2">
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Full Address <span className="text-red-500">*</span>
@@ -341,7 +431,7 @@ export default function NoticeGeneratorPage() {
           {/* Step 5: Preview */}
           {step === 5 && (
             <div>
-              <div className="flex items-center justify-between mb-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
                 <div>
                   <h2 className="font-bold text-navy-700 text-lg">Notice Preview</h2>
                   <p className="text-gray-400 text-xs font-hindi">नोटिस का पूर्वावलोकन</p>
@@ -352,7 +442,7 @@ export default function NoticeGeneratorPage() {
                   aria-label="Download notice as PDF"
                 >
                   <Download className="w-4 h-4" />
-                  Download PDF
+                  Print / Save PDF
                 </button>
               </div>
               <NoticePreview data={data} />
@@ -360,6 +450,24 @@ export default function NoticeGeneratorPage() {
                 <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
                 <p className="text-xs">Please review this notice with a qualified lawyer before sending. This is AI-generated and does not constitute legal advice.</p>
               </div>
+            </div>
+          )}
+
+          {data.noticeType && (
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              {user ? (
+                <button type="button" onClick={saveDraft} className="btn-secondary text-sm" disabled={saving}>
+                  {saving ? 'Saving…' : 'Save draft'}
+                </button>
+              ) : (
+                <Link to="/login" className="btn-outline text-sm">Sign in to save drafts</Link>
+              )}
+              {saveMessage && (
+                <p role={saveMessage.error ? 'alert' : 'status'} className={saveMessage.error ? 'text-sm text-red-700' : 'text-sm text-green-700'}>
+                  {saveMessage.text}
+                </p>
+              )}
+              {caseId && <Link to="/dashboard" className="text-sm font-semibold text-navy-700 hover:underline">My Cases</Link>}
             </div>
           )}
 
@@ -380,12 +488,12 @@ export default function NoticeGeneratorPage() {
                 Next <ChevronRight className="w-4 h-4" />
               </button>
             ) : (
-              <button onClick={() => setStep(1)} className="btn-outline text-sm">
+              <button onClick={startOver} className="btn-outline text-sm">
                 Start Over
               </button>
             )}
           </div>
-        </div>
+        </fieldset>
       </div>
     </div>
   );

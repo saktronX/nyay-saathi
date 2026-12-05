@@ -1,15 +1,13 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Search, SlidersHorizontal, X, AlertTriangle, Users } from 'lucide-react';
 import LawyerCard from '../components/lawyers/LawyerCard';
-import { LAWYERS } from '../data/legalData';
-import { useLanguage } from '../context/LanguageContext';
-
-const CITIES = ['All Cities', 'New Delhi', 'Mumbai', 'Bangalore', 'Hyderabad', 'Chennai', 'Lucknow', 'Ahmedabad', 'Patna'];
-const SPECS = ['All', 'Consumer Law', 'Criminal Law', 'Family Law', 'Property Law', 'Labour Law', 'Cyber Law', 'RTI / PIL', 'Constitutional Law'];
-const LANGUAGES = ['All', 'Hindi', 'English', 'Marathi', 'Gujarati', 'Tamil', 'Telugu', 'Kannada'];
+import { apiRequest } from '../context/AuthContext';
 
 export default function LawyerDirectoryPage() {
-  const { lang } = useLanguage();
+  const [lawyers, setLawyers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [search, setSearch] = useState('');
   const [city, setCity] = useState('All Cities');
   const [spec, setSpec] = useState('All');
@@ -18,18 +16,43 @@ export default function LawyerDirectoryPage() {
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    apiRequest('/lawyers', { signal: controller.signal })
+      .then((results) => {
+        if (controller.signal.aborted) return;
+        setLawyers(results);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        setLoadError(true);
+        setLoading(false);
+      });
+    return () => controller.abort();
+  }, [attempt]);
+
+  const options = useMemo(() => {
+    const sortedUnique = (values) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    return {
+      cities: ['All Cities', ...sortedUnique(lawyers.map((lawyer) => lawyer.city))],
+      specializations: ['All', ...sortedUnique(lawyers.map((lawyer) => lawyer.specialization))],
+      languages: ['All', ...sortedUnique(lawyers.flatMap((lawyer) => lawyer.languages))],
+    };
+  }, [lawyers]);
+
   const filtered = useMemo(() => {
-    return LAWYERS.filter((l) => {
+    return lawyers.filter((l) => {
       if (search && !l.name.toLowerCase().includes(search.toLowerCase()) &&
-          !l.specializations.some((s) => s.toLowerCase().includes(search.toLowerCase()))) return false;
+          !l.specialization?.toLowerCase().includes(search.toLowerCase())) return false;
       if (city !== 'All Cities' && l.city !== city) return false;
-      if (spec !== 'All' && !l.specializations.includes(spec)) return false;
+      if (spec !== 'All' && l.specialization !== spec) return false;
       if (langFilter !== 'All' && !l.languages.includes(langFilter)) return false;
-      if (freeOnly && !l.freeConsultation) return false;
+      if (freeOnly && !l.free_consultation) return false;
       if (verifiedOnly && !l.verified) return false;
       return true;
     });
-  }, [search, city, spec, langFilter, freeOnly, verifiedOnly]);
+  }, [lawyers, search, city, spec, langFilter, freeOnly, verifiedOnly]);
 
   const clearFilters = () => {
     setCity('All Cities'); setSpec('All'); setLangFilter('All');
@@ -52,8 +75,8 @@ export default function LawyerDirectoryPage() {
               <p className="text-saffron-300 text-xs font-hindi">वकील डायरेक्टरी</p>
             </div>
           </div>
-          <p className="text-gray-300 text-sm">Find verified lawyers across India. Filter by city, specialization, and language.</p>
-          <p className="text-gray-400 text-xs font-hindi mt-1">पूरे भारत में सत्यापित वकील खोजें।</p>
+          <p className="text-gray-300 text-sm">Browse lawyer listings by city, specialization, and language.</p>
+          <p className="text-gray-400 text-xs font-hindi mt-1">शहर, विशेषज्ञता और भाषा के अनुसार वकील खोजें।</p>
 
           {/* Search */}
           <div className="relative mt-5 flex gap-2">
@@ -110,21 +133,21 @@ export default function LawyerDirectoryPage() {
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">City <span className="font-hindi text-gray-400">/ शहर</span></label>
                 <select value={city} onChange={(e) => setCity(e.target.value)} className="select-field text-sm" aria-label="Filter by city">
-                  {CITIES.map((c) => <option key={c}>{c}</option>)}
+                  {options.cities.map((c) => <option key={c}>{c}</option>)}
                 </select>
               </div>
               {/* Specialization */}
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">Specialization <span className="font-hindi text-gray-400">/ विशेषज्ञता</span></label>
                 <select value={spec} onChange={(e) => setSpec(e.target.value)} className="select-field text-sm" aria-label="Filter by specialization">
-                  {SPECS.map((s) => <option key={s}>{s}</option>)}
+                  {options.specializations.map((s) => <option key={s}>{s}</option>)}
                 </select>
               </div>
               {/* Language */}
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">Language <span className="font-hindi text-gray-400">/ भाषा</span></label>
                 <select value={langFilter} onChange={(e) => setLangFilter(e.target.value)} className="select-field text-sm" aria-label="Filter by language">
-                  {LANGUAGES.map((l) => <option key={l}>{l}</option>)}
+                  {options.languages.map((l) => <option key={l}>{l}</option>)}
                 </select>
               </div>
               {/* Toggles */}
@@ -144,16 +167,26 @@ export default function LawyerDirectoryPage() {
           </div>
         )}
 
-        {/* Results header */}
-        <div className="flex items-center justify-between mb-5">
-          <p className="text-sm text-gray-500">
+        {!loading && !loadError && (
+          <p className="mb-5 text-sm text-gray-500">
             Showing <strong className="text-navy-700">{filtered.length}</strong> lawyers
             <span className="font-hindi ml-1 text-gray-400">/ {filtered.length} वकील</span>
           </p>
-        </div>
+        )}
 
         {/* Grid */}
-        {filtered.length > 0 ? (
+        {loading ? (
+          <p role="status" className="py-12 text-center text-gray-500">Loading lawyer listings…</p>
+        ) : loadError ? (
+          <div className="py-12 text-center">
+            <p role="alert">Could not load the lawyer directory.</p>
+            <button className="btn-secondary mt-4" onClick={() => {
+              setLoading(true);
+              setLoadError(false);
+              setAttempt((previous) => previous + 1);
+            }}>Retry</button>
+          </div>
+        ) : filtered.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
             {filtered.map((lawyer) => (
               <LawyerCard key={lawyer.id} lawyer={lawyer} />
@@ -164,11 +197,9 @@ export default function LawyerDirectoryPage() {
             <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <Users className="w-7 h-7 text-gray-300" />
             </div>
-            <p className="text-gray-500 font-medium">No lawyers found</p>
+            <p className="text-gray-500 font-medium">{lawyers.length ? 'No lawyers match these filters' : 'No lawyers are listed yet'}</p>
             <p className="text-gray-400 text-sm font-hindi mt-1">कोई वकील नहीं मिला</p>
-            <button onClick={clearFilters} className="btn-secondary mt-4 text-sm">
-              Clear Filters
-            </button>
+            {lawyers.length > 0 && <button onClick={clearFilters} className="btn-secondary mt-4 text-sm">Clear Filters</button>}
           </div>
         )}
 

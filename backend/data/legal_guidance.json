@@ -1,0 +1,38 @@
+[
+  {
+    "terms": ["consumer complaint", "consumer grievance", "defective product", "faulty product", "consumer helpline", "उपभोक्ता शिकायत", "खराब सामान"],
+    "en": "For a consumer grievance in India, you can register it through the National Consumer Helpline portal or call 1915. The helpline handles grievances before litigation.",
+    "hi": "भारत में उपभोक्ता शिकायत दर्ज करने के लिए राष्ट्रीय उपभोक्ता हेल्पलाइन के पोर्टल का उपयोग करें या 1915 पर कॉल करें। यह हेल्पलाइन मुकदमे से पहले शिकायतों में सहायता करती है।",
+    "source": {
+      "title": "National Consumer Helpline · Department of Consumer Affairs",
+      "url": "https://www.consumerhelpline.gov.in/public/convergenceprogram"
+    }
+  },
+  {
+    "terms": ["rti", "right to information", "सूचना का अधिकार", "आरटीआई"],
+    "en": "Indian citizens can use RTI Online to file RTI requests or first appeals for central government public authorities. For a state authority, including Delhi's state government, check the filing process for that authority.",
+    "hi": "भारतीय नागरिक केंद्र सरकार के लोक प्राधिकरणों के लिए आरटीआई आवेदन या पहली अपील RTI Online पर दाखिल कर सकते हैं। दिल्ली सरकार सहित किसी राज्य के प्राधिकरण के लिए उसकी आवेदन प्रक्रिया देखें।",
+    "source": {
+      "title": "RTI Online · Department of Personnel & Training",
+      "url": "https://rtionline.gov.in/"
+    }
+  },
+  {
+    "terms": ["free legal aid", "legal aid", "free legal assistance", "निःशुल्क कानूनी सहायता", "मुफ्त कानूनी सहायता", "नालसा"],
+    "en": "For help accessing free legal aid in India, call the National Legal Services Authority (NALSA) helpline at 15100. Ask about eligibility and how to contact the legal services authority for your area.",
+    "hi": "भारत में मुफ्त कानूनी सहायता के लिए राष्ट्रीय विधिक सेवा प्राधिकरण (NALSA) की हेल्पलाइन 15100 पर कॉल करें। पात्रता और अपने क्षेत्र के विधिक सेवा प्राधिकरण से संपर्क करने की प्रक्रिया पूछें।",
+    "source": {
+      "title": "National Legal Services Authority (NALSA)",
+      "url": "https://nalsa.gov.in/promoting-inclusive-legal-system/"
+    }
+  },
+  {
+    "terms": ["financial cyber fraud", "financial fraud", "upi fraud", "upi scam", "online payment fraud", "online financial fraud", "ऑनलाइन वित्तीय धोखाधड़ी", "यूपीआई धोखाधड़ी"],
+    "en": "To report online financial fraud in India, call the national cybercrime helpline at 1930 promptly. You can also report the incident through the National Cybercrime Reporting Portal.",
+    "hi": "भारत में ऑनलाइन वित्तीय धोखाधड़ी की सूचना देने के लिए तुरंत राष्ट्रीय साइबर अपराध हेल्पलाइन 1930 पर कॉल करें। घटना की रिपोर्ट राष्ट्रीय साइबर अपराध रिपोर्टिंग पोर्टल पर भी दर्ज कर सकते हैं।",
+    "source": {
+      "title": "National Cybercrime Reporting Portal · I4C",
+      "url": "https://cybercrime.gov.in/webform/Crime_NodalGrivanceList.aspx"
+    }
+  }
+]

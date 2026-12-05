@@ -1,105 +1,17 @@
 import { useState, useRef, useEffect } from 'react';
 import { Send, Bot, User, Loader2, AlertTriangle } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
+import { apiRequest } from '../../context/AuthContext';
 import clsx from 'clsx';
 
-const QUICK_CHIPS_EN = [
-  'Consumer complaint process',
-  'Workplace harassment',
-  'Tenant rights',
-  'Property dispute',
-  'File an RTI',
-  'Domestic violence help',
-  'Cheque bounce case',
-];
-
-const QUICK_CHIPS_HI = [
-  'उपभोक्ता शिकायत प्रक्रिया',
-  'कार्यस्थल उत्पीड़न',
-  'किरायेदार अधिकार',
-  'संपत्ति विवाद',
-  'RTI दाखिल करना',
-  'घरेलू हिंसा सहायता',
-  'चेक बाउंस मामला',
-];
-
-const BOT_RESPONSES = {
-  'consumer complaint process': `Under the Consumer Protection Act, 2019, you can file a complaint at:
-• **District Forum** — for claims up to ₹1 crore
-• **State Commission** — for ₹1–10 crore
-• **National Commission** — above ₹10 crore
-
-You can also file online at consumerhelpline.gov.in or call 1800-11-4000 (free).
-
-*Relevant Law: Consumer Protection Act, 2019 | Section 35*`,
-
-  'उपभोक्ता शिकायत प्रक्रिया': `उपभोक्ता संरक्षण अधिनियम, 2019 के तहत आप यहाँ शिकायत दर्ज कर सकते हैं:
-• **जिला फोरम** — ₹1 करोड़ तक के दावों के लिए
-• **राज्य आयोग** — ₹1–10 करोड़ के लिए
-• **राष्ट्रीय आयोग** — ₹10 करोड़ से अधिक के लिए
-
-आप consumerhelpline.gov.in पर ऑनलाइन भी दर्ज कर सकते हैं या 1800-11-4000 (निःशुल्क) पर कॉल करें।`,
-
-  'workplace harassment': `The POSH Act, 2013 (Prevention of Sexual Harassment) requires every employer with 10+ employees to:
-• Form an **Internal Complaints Committee (ICC)**
-• Display POSH policy prominently
-
-You can file a complaint with the ICC within **3 months** of the incident. If no ICC exists, approach the **Local Complaints Committee (LCC)** at the district level.
-
-*Relevant Law: POSH Act, 2013 | Sections 4, 9, 11*`,
-
-  'tenant rights': `As a tenant in India, you are protected under:
-• **Transfer of Property Act, 1882** — governs rental agreements
-• **Specific Relief Act** — protects against illegal eviction
-
-Key rights:
-✓ Landlord cannot enter without notice
-✓ 15–30 days eviction notice required (varies by state)
-✓ Security deposit must be returned within 30 days of vacating
-✓ Cannot cut off utilities to force eviction
-
-*Check your state's Rent Control Act for specific provisions.*`,
-
-  'default': `I understand you're looking for legal information. As an AI legal assistant, I can help you with:
-
-• Understanding your **legal rights** under Indian law
-• Guidance on **consumer complaints, property, family, and labor law**
-• How to **file complaints** with the right authority
-• Information on **relevant laws and sections**
-
-Please note: This is **general legal information** only — not legal advice. For your specific situation, please consult a qualified lawyer.
-
-Could you tell me more about your specific concern?`,
+const QUICK_CHIPS = {
+  en: ['Consumer complaint', 'File an RTI', 'Free legal aid', 'Report online financial fraud'],
+  hi: ['उपभोक्ता शिकायत', 'आरटीआई आवेदन', 'मुफ्त कानूनी सहायता', 'ऑनलाइन वित्तीय धोखाधड़ी'],
 };
-
-function getResponse(input) {
-  const lower = input.toLowerCase();
-  for (const [key, resp] of Object.entries(BOT_RESPONSES)) {
-    if (key !== 'default' && lower.includes(key.toLowerCase())) return resp;
-  }
-  return BOT_RESPONSES['default'];
-}
-
-function formatMessage(text) {
-  return text
-    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*(.*?)\*/g, '<em>$1</em>')
-    .replace(/✓/g, '<span class="text-green-600">✓</span>')
-    .replace(/•/g, '<span class="text-navy-500">•</span>')
-    .replace(/\n/g, '<br/>');
-}
 
 export default function ChatBox() {
   const { lang, t } = useLanguage();
-  const [messages, setMessages] = useState([
-    {
-      id: 1,
-      role: 'bot',
-      text: lang === 'hi'
-        ? 'नमस्ते! मैं न्याय साथी हूं, आपका AI कानूनी सहायक। आज मैं आपकी कैसे मदद कर सकता हूं?'
-        : 'Namaste! I am Nyay Saathi, your AI legal assistant. How can I help you understand your legal rights today?',
-    },
-  ]);
+  const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [typing, setTyping] = useState(false);
   const bottomRef = useRef(null);
@@ -108,18 +20,42 @@ export default function ChatBox() {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, typing]);
 
-  const sendMessage = (text) => {
-    const userMsg = { id: Date.now(), role: 'user', text };
-    setMessages((prev) => [...prev, userMsg]);
+  const requestRef = useRef(null);
+  const nextId = useRef(1);
+
+  useEffect(() => () => requestRef.current?.abort(), []);
+
+  async function sendMessage(text) {
+    if (requestRef.current) return;
+    const controller = new AbortController();
+    requestRef.current = controller;
+    const userMessage = { id: nextId.current++, role: 'user', text };
+    setMessages((previous) => [...previous, userMessage]);
     setInput('');
     setTyping(true);
 
-    setTimeout(() => {
-      const botText = getResponse(text);
-      setTyping(false);
-      setMessages((prev) => [...prev, { id: Date.now() + 1, role: 'bot', text: botText }]);
-    }, 1200 + Math.random() * 800);
-  };
+    try {
+      const answer = await apiRequest('/chat', {
+        body: { question: text, language: lang },
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
+      const reply = { ...answer, id: nextId.current++, role: 'bot' };
+      setMessages((previous) => [...previous, reply]);
+    } catch {
+      if (controller.signal.aborted) return;
+      const reply = {
+        id: nextId.current++,
+        role: 'bot',
+        text: lang === 'hi' ? 'कानूनी जानकारी लोड नहीं हो सकी। फिर से कोशिश करें।' : 'Could not load legal guidance. Try again.',
+      };
+      setMessages((previous) => [...previous, reply]);
+      setInput((previous) => previous || text);
+    } finally {
+      requestRef.current = null;
+      if (!controller.signal.aborted) setTyping(false);
+    }
+  }
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -127,7 +63,7 @@ export default function ChatBox() {
     sendMessage(input.trim());
   };
 
-  const chips = lang === 'hi' ? QUICK_CHIPS_HI : QUICK_CHIPS_EN;
+  const chips = QUICK_CHIPS[lang];
 
   return (
     <div className="flex flex-col h-full max-h-[520px] bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
@@ -137,12 +73,8 @@ export default function ChatBox() {
           <Bot className="w-5 h-5 text-navy-700" />
         </div>
         <div>
-          <p className="text-white font-semibold text-sm">Nyay Saathi AI</p>
+          <p className="text-white font-semibold text-sm">Nyay Saathi Legal Guide</p>
           <p className="text-saffron-300 text-xs font-hindi">न्याय साथी</p>
-        </div>
-        <div className="ml-auto flex items-center gap-1.5">
-          <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse-slow" />
-          <span className="text-green-300 text-xs">Online</span>
         </div>
       </div>
 
@@ -156,6 +88,13 @@ export default function ChatBox() {
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3 scrollbar-thin">
+        {messages.length === 0 && (
+          <p className="rounded-xl bg-navy-50 px-4 py-3 text-sm text-gray-700">
+            {lang === 'hi'
+              ? 'नमस्ते! नीचे दिए गए विषयों में से कोई चुनें या अपना सवाल लिखें।'
+              : 'Namaste! Choose a topic below or ask a question to find guidance from official sources.'}
+          </p>
+        )}
         {messages.map((msg) => (
           <div
             key={msg.id}
@@ -175,7 +114,18 @@ export default function ChatBox() {
                 ? 'bg-navy-50 text-gray-800 rounded-tl-sm'
                 : 'bg-navy-700 text-white rounded-tr-sm'
             )}>
-              <p dangerouslySetInnerHTML={{ __html: formatMessage(msg.text) }} />
+              <p className="whitespace-pre-wrap break-words">{msg.text}</p>
+              {msg.sources?.length > 0 && (
+                <ul className="mt-2 space-y-1 border-t border-navy-100 pt-2 text-xs">
+                  {msg.sources.map(({ title, url }) => (
+                    <li key={url}>
+                      <a className="font-medium text-navy-700 underline" href={url} target="_blank" rel="noopener noreferrer">
+                        {title}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </div>
         ))}
@@ -198,9 +148,11 @@ export default function ChatBox() {
 
       {/* Quick chips */}
       <div className="px-4 py-2 border-t border-gray-100 flex gap-2 overflow-x-auto scrollbar-thin">
-        {chips.slice(0, 4).map((chip) => (
+        {chips.map((chip) => (
           <button
             key={chip}
+            type="button"
+            disabled={typing}
             onClick={() => sendMessage(chip)}
             className="flex-shrink-0 text-xs bg-navy-50 hover:bg-navy-100 text-navy-700 border border-navy-100 px-3 py-1.5 rounded-full transition-colors font-medium font-hindi"
           >
@@ -214,6 +166,7 @@ export default function ChatBox() {
         <input
           type="text"
           value={input}
+          maxLength={1000}
           onChange={(e) => setInput(e.target.value)}
           placeholder={t('askQuestion')}
           className="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 focus:border-transparent transition-all font-hindi"

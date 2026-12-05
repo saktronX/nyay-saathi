@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Scale, Menu, X, Globe, LogIn, UserPlus } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
+import { useAuth } from '../../context/AuthContext';
 import clsx from 'clsx';
 
 const navItems = [
@@ -16,6 +17,7 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { lang, setLang } = useLanguage();
   const location = useLocation();
+  const { user, logout } = useAuth();
 
   const isActive = (path) =>
     path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
@@ -65,30 +67,39 @@ export default function Navbar() {
               <span>{lang === 'en' ? 'हि' : 'EN'}</span>
             </button>
 
-            {/* Login button — desktop */}
-            <Link
-              to="/login"
-              className={clsx(
-                'hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-150',
-                isActive('/login')
-                  ? 'bg-saffron-400 text-navy-700'
-                  : 'text-gray-300 hover:text-white hover:bg-navy-600'
-              )}
-              aria-label="Login"
-            >
-              <LogIn className="w-4 h-4" />
-              {lang === 'hi' ? 'लॉगिन' : 'Login'}
-            </Link>
+            {user ? (
+              <button type="button" onClick={logout} className="hidden md:block text-gray-300 hover:text-white px-3 py-1.5 text-sm">
+                {lang === 'hi' ? 'लॉग आउट' : 'Sign out'}
+              </button>
+            ) : (
+              <>
+                {/* Login button — desktop */}
+                <Link
+                  to="/login"
+                  className={clsx(
+                    'hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-150',
+                    isActive('/login')
+                      ? 'bg-saffron-400 text-navy-700'
+                      : 'text-gray-300 hover:text-white hover:bg-navy-600'
+                  )}
+                  aria-label="Login"
+                >
+                  <LogIn className="w-4 h-4" />
+                  {lang === 'hi' ? 'लॉगिन' : 'Login'}
+                </Link>
 
-            {/* Register button — desktop */}
-            <Link
-              to="/register"
-              className="hidden md:flex items-center gap-1.5 bg-saffron-400 hover:bg-saffron-500 text-navy-800 font-semibold px-3 py-1.5 rounded-lg text-sm transition-all duration-150 active:scale-95"
-              aria-label="Register free"
-            >
-              <UserPlus className="w-4 h-4" />
-              {lang === 'hi' ? 'रजिस्टर करें' : 'Register Free'}
-            </Link>
+                {/* Register button — desktop */}
+                <Link
+                  to="/register"
+                  className="hidden md:flex items-center gap-1.5 bg-saffron-400 hover:bg-saffron-500 text-navy-800 font-semibold px-3 py-1.5 rounded-lg text-sm transition-all duration-150 active:scale-95"
+                  aria-label="Register free"
+                >
+                  <UserPlus className="w-4 h-4" />
+                  {lang === 'hi' ? 'रजिस्टर करें' : 'Register Free'}
+                </Link>
+
+              </>
+            )}
 
             {/* Mobile toggle */}
             <button
@@ -123,20 +134,28 @@ export default function Navbar() {
           ))}
           {/* Mobile auth links */}
           <div className="border-t border-navy-700 mt-2 pt-3 flex gap-2">
-            <Link
-              to="/login"
-              onClick={() => setMobileOpen(false)}
-              className="flex-1 flex items-center justify-center gap-1.5 border border-navy-600 text-gray-300 hover:text-white hover:border-navy-400 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors"
-            >
-              <LogIn className="w-4 h-4" /> Login
-            </Link>
-            <Link
-              to="/register"
-              onClick={() => setMobileOpen(false)}
-              className="flex-1 flex items-center justify-center gap-1.5 bg-saffron-400 hover:bg-saffron-500 text-navy-800 font-semibold px-3 py-2.5 rounded-lg text-sm transition-colors"
-            >
-              <UserPlus className="w-4 h-4" /> Register
-            </Link>
+            {user ? (
+              <button type="button" className="px-3 py-2 text-sm text-white" onClick={() => { setMobileOpen(false); logout(); }}>
+                {lang === 'hi' ? 'लॉग आउट' : 'Sign out'}
+              </button>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex-1 flex items-center justify-center gap-1.5 border border-navy-600 text-gray-300 hover:text-white hover:border-navy-400 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors"
+                >
+                  <LogIn className="w-4 h-4" /> Login
+                </Link>
+                <Link
+                  to="/register"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex-1 flex items-center justify-center gap-1.5 bg-saffron-400 hover:bg-saffron-500 text-navy-800 font-semibold px-3 py-2.5 rounded-lg text-sm transition-colors"
+                >
+                  <UserPlus className="w-4 h-4" /> Register
+                </Link>
+              </>
+            )}
           </div>
         </div>
       )}
