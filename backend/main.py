@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.routers import auth, cases, chat, lawyers
+from backend.routers import auth, cases, chat, lawyers, notices
 
 app = FastAPI(
     title="Nyay Saathi API",
@@ -24,6 +24,7 @@ app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
 app.include_router(cases.router, prefix="/api/cases", tags=["Cases"])
 app.include_router(lawyers.router, prefix="/api/lawyers", tags=["Lawyers"])
 app.include_router(chat.router, prefix="/api/chat", tags=["Legal Guidance"])
+app.include_router(notices.router, prefix="/api/notices", tags=["Notice Drafting"])
 
 # ── Health check ─────────────────────────────────────────────────────────────
 @app.get("/", tags=["Health"])

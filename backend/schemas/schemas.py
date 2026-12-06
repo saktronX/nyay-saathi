@@ -110,6 +110,14 @@ class DashboardCaseRead(CaseRead):
     has_notice_draft: bool
 
 
+class NoticeWording(BaseModel):
+    model_config = {"extra": "forbid", "str_strip_whitespace": True}
+
+    subject: str = Field(min_length=1, max_length=250)
+    background: str = Field(max_length=5002)
+    request: str = Field(min_length=1, max_length=3000)
+
+
 class NoticeDraft(BaseModel):
     model_config = {"extra": "forbid"}
 
@@ -127,3 +135,5 @@ class NoticeDraft(BaseModel):
     grievanceDetails: str = Field(max_length=20000)
     demand: str = Field(max_length=2000)
     amount: str = Field(max_length=60)
+    clarification: str = Field(default="", max_length=1000)
+    wording: NoticeWording | None = None

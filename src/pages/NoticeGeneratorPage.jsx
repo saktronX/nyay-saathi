@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { FileText, Download, CheckCircle2, AlertTriangle, ChevronRight } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { apiRequest, useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 
 const NOTICE_TYPES = [
   { id: 'consumer', labelEn: 'Consumer Complaint', labelHi: 'उपभोक्ता शिकायत' },
@@ -11,6 +12,12 @@ const NOTICE_TYPES = [
   { id: 'rti', labelEn: 'RTI Application', labelHi: 'RTI आवेदन' },
   { id: 'harassment', labelEn: 'Harassment Notice', labelHi: 'उत्पीड़न नोटिस' },
 ];
+
+const CATEGORY_LABELS = {
+  rental_deposit: 'Rental Deposit Refund',
+  consumer_refund: 'Consumer Product Complaint',
+  unpaid_salary: 'Unpaid Salary',
+};
 
 const STATES = [
   'Andhra Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Delhi', 'Goa', 'Gujarat',
@@ -58,57 +65,77 @@ function StepIndicator({ current }) {
   );
 }
 
+function formatNoticeAmount(amount) {
+  const match = /^(\d+)(\.\d+)?$/.exec(amount);
+  if (!match) return amount;
+  return `${new Intl.NumberFormat('en-IN').format(BigInt(match[1]))}${match[2] || ''}`;
+}
+
 function NoticePreview({ data }) {
-  const today = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric' });
-  const typeName = NOTICE_TYPES.find((t) => t.id === data.noticeType)?.labelEn || '';
+  const { lang } = useLanguage();
+  const hindi = lang === 'hi';
+  const type = NOTICE_TYPES.find(({ id }) => id === data.noticeType);
+  const today = new Date().toLocaleDateString(hindi ? 'hi-IN' : 'en-IN', {
+    day: '2-digit', month: 'long', year: 'numeric',
+  });
+  const subject = data.wording?.subject || (hindi ? type?.labelHi : type?.labelEn);
+  const facts = (data.wording
+    ? [data.wording.background]
+    : [data.grievanceDetails, data.clarification])
+    .flatMap((text) => text?.split(/\n\s*\n/) || [])
+    .map((text) => text.trim())
+    .filter(Boolean);
+  const demand = data.wording?.request ?? data.demand;
 
   return (
-    <div className="bg-white border-2 border-gray-200 rounded-xl p-8 font-serif text-sm leading-relaxed" id="notice-preview">
-      <div className="text-center border-b-2 border-gray-800 pb-4 mb-6">
-        <p className="font-bold text-base uppercase tracking-widest text-gray-800">LEGAL NOTICE</p>
-        <p className="text-xs text-gray-500 font-sans mt-1">Under the relevant provisions of Indian Law</p>
+    <article className="notice-sheet" id="notice-preview" lang={lang}>
+      <header className="notice-letterhead">
+        <p className="notice-sender-name">{data.senderName}</p>
+        <p className="whitespace-pre-line">{data.senderAddress}</p>
+        <p>{[data.senderCity, data.senderState].filter(Boolean).join(', ')}</p>
+        {(data.senderPhone || data.senderEmail) && (
+          <p>{[data.senderPhone, data.senderEmail].filter(Boolean).join(' · ')}</p>
+        )}
+      </header>
+
+      <h3 className="notice-title">{hindi ? 'कानूनी नोटिस' : 'Legal Notice'}</h3>
+      <p className="mb-5 font-bold italic">{hindi ? 'दिनांक' : 'Dated'}: {today}</p>
+
+      <div className="mb-6 break-inside-avoid">
+        <p className="mb-2 font-bold">{hindi ? 'प्रति,' : 'To,'}</p>
+        <div className="pl-5">
+          <p className="font-bold">{data.respondentName}</p>
+          {data.respondentDesignation && <p>{data.respondentDesignation}</p>}
+          <p className="whitespace-pre-line">{data.respondentAddress}</p>
+        </div>
       </div>
 
-      <div className="mb-4">
-        <p className="font-bold">Date: {today}</p>
-        <p className="mt-2 font-bold">From:</p>
-        <p>{data.senderName || '[Your Name]'}</p>
-        <p>{data.senderAddress || '[Your Address]'}</p>
-        <p>{data.senderCity || '[City]'}, {data.senderState || '[State]'}</p>
-        <p>Ph: {data.senderPhone || '[Phone]'}</p>
+      <p className="mb-5 font-bold break-after-avoid-page">{hindi ? 'विषय' : 'Subject'}: {subject}</p>
+      <p className="mb-3">{hindi ? 'महोदय / महोदया,' : 'Dear Sir / Madam,'}</p>
+      <p className="mb-4">{hindi
+        ? 'मैं निम्नलिखित मामले के संबंध में आपको यह कानूनी नोटिस देता/देती हूँ।'
+        : 'I hereby issue this legal notice in respect of the matter set out below.'}</p>
+
+      <ol className="notice-clauses">
+        {facts.map((fact, index) => <li key={index}>{fact}</li>)}
+        {data.amount && (
+          <li>{hindi
+            ? `इस मामले से संबंधित राशि ₹${formatNoticeAmount(data.amount)} है।`
+            : `The amount involved in this matter is ₹${formatNoticeAmount(data.amount)}.`}</li>
+        )}
+        {demand && <li>{demand}</li>}
+        <li>{hindi
+          ? 'कृपया इस नोटिस का लिखित जवाब ऊपर दिए गए संपर्क विवरण पर भेजें।'
+          : 'Please send your written response to me using the contact details stated above.'}</li>
+      </ol>
+
+      <div className="mt-8 break-inside-avoid">
+        <p>{hindi ? 'भवदीय,' : 'Yours faithfully,'}</p>
+        <div className="mb-2 h-8 w-44 border-b border-gray-600" />
+        <p className="font-bold">{data.senderName}</p>
+        <p>{hindi ? 'प्रेषक' : 'Sender'}</p>
       </div>
-
-      <div className="mb-6">
-        <p className="font-bold">To:</p>
-        <p>{data.respondentName || '[Respondent Name]'}</p>
-        <p>{data.respondentAddress || '[Respondent Address]'}</p>
-        <p>{data.respondentDesignation || '[Designation/Company]'}</p>
-      </div>
-
-      <p className="font-bold mb-3">Sub: Legal Notice for {typeName}</p>
-
-      <p className="mb-3">Sir/Madam,</p>
-
-      <p className="mb-4 text-gray-700">
-        Under the instructions and authority of my client, <strong>{data.senderName || '[Your Name]'}</strong>,
-        I hereby serve you this legal notice in connection with the matter described herein.
-      </p>
-
-      <p className="mb-4 whitespace-pre-wrap break-words text-gray-700">
-        {data.grievanceDetails || '[Grievance details will appear here...]'}
-      </p>
-
-      <p className="mb-4 text-gray-700">
-        You are therefore called upon to <strong>{data.demand || 'rectify the grievance, make due payment, or take the corrective action'}</strong>
-        {' '}within <strong>15 (fifteen) days</strong> from the receipt of this notice,
-        failing which my client shall be constrained to initiate appropriate legal proceedings at your risk, cost, and consequence.
-      </p>
-
-      <div className="mt-8 pt-4 border-t border-gray-200">
-        <p className="text-xs text-gray-400 font-sans">Sent via Nyay Saathi | न्याय साथी — AI-Assisted Legal Notice Generator</p>
-        <p className="text-[10px] text-red-500 font-sans mt-1">⚠ This notice is AI-generated for informational purposes. Please review with a qualified lawyer before sending.</p>
-      </div>
-    </div>
+    </article>
   );
 }
 
@@ -116,7 +143,7 @@ const EMPTY_DRAFT = {
   noticeType: '',
   senderName: '', senderPhone: '', senderEmail: '', senderAddress: '', senderCity: '', senderState: '',
   respondentName: '', respondentAddress: '', respondentDesignation: '',
-  grievanceDetails: '', demand: '', amount: '',
+  grievanceDetails: '', demand: '', amount: '', clarification: '', wording: null,
 };
 
 function InputField({ label, labelHi, field, type = 'text', placeholder, required, value, onChange }) {
@@ -190,6 +217,7 @@ export default function NoticeGeneratorPage() {
 
 function NoticeEditor({ initialCaseId, initialDraft }) {
   const { user, token, logout } = useAuth();
+  const { lang } = useLanguage();
   const { step: initialStep = 1, ...initialData } = initialDraft || EMPTY_DRAFT;
   const [step, setStep] = useState(initialStep);
   const [data, setData] = useState(initialData);
@@ -197,13 +225,83 @@ function NoticeEditor({ initialCaseId, initialDraft }) {
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState(null);
 
+  const [analysis, setAnalysis] = useState(null);
+  const [agentAction, setAgentAction] = useState('');
+  const [agentError, setAgentError] = useState('');
+  const [confirmed, setConfirmed] = useState(false);
+  const wordingIncomplete = data.wording && (!data.wording.subject.trim() || !data.wording.request.trim());
+
   function update(field, value) {
     setSaveMessage(null);
-    setData((previous) => ({ ...previous, [field]: value }));
+    const resetsCategory = ['noticeType', 'grievanceDetails', 'clarification'].includes(field);
+    const resetsWording = resetsCategory || ['demand', 'amount'].includes(field);
+    if (resetsCategory) {
+      setAnalysis((previous) => field === 'clarification' && previous?.needs_clarification ? previous : null);
+    }
+    if (resetsWording) {
+      setConfirmed(false);
+      setAgentError('');
+    }
+    setData((previous) => ({
+      ...previous,
+      [field]: value,
+      ...(resetsWording ? { wording: null } : {}),
+      ...(['noticeType', 'grievanceDetails'].includes(field) ? { clarification: '' } : {}),
+    }));
+  }
+
+  async function analyzeNotice() {
+    if (agentAction) return;
+    setAgentAction('analyze');
+    setAgentError('');
+    setConfirmed(false);
+    try {
+      const result = await apiRequest('/notices/analyze', {
+        body: {
+          description: data.grievanceDetails,
+          clarification: data.clarification?.trim() || null,
+          notice_type: data.noticeType,
+          language: lang,
+        },
+      });
+      setAnalysis(result);
+    } catch (error) {
+      setAgentError(error.message);
+    } finally {
+      setAgentAction('');
+    }
+  }
+
+  async function generateNotice() {
+    if (agentAction || !confirmed || !user || !analysis?.category) return;
+    setAgentAction('generate');
+    setAgentError('');
+    try {
+      const wording = await apiRequest('/notices/generate', {
+        token,
+        body: {
+          category: analysis.category,
+          description: data.grievanceDetails,
+          clarification: data.clarification || '',
+          demand: data.demand,
+          amount: data.amount,
+          language: lang,
+          confirmed: true,
+          provider: analysis.provider,
+        },
+      });
+      update('wording', wording);
+      setStep(5);
+    } catch (error) {
+      if (error.status === 401) logout();
+      setAgentError(error.status === 401 ? 'Your session expired. Sign in again.' : error.message);
+    } finally {
+      setAgentAction('');
+    }
   }
 
   async function saveDraft() {
-    if (!user || !data.noticeType || saving) return;
+    if (!user || !data.noticeType || saving || wordingIncomplete) return;
     setSaving(true);
     setSaveMessage(null);
     try {
@@ -227,6 +325,9 @@ function NoticeEditor({ initialCaseId, initialDraft }) {
     setStep(1);
     setData(EMPTY_DRAFT);
     setCaseId(undefined);
+    setAnalysis(null);
+    setAgentError('');
+    setConfirmed(false);
     setSaveMessage(null);
   }
 
@@ -234,7 +335,7 @@ function NoticeEditor({ initialCaseId, initialDraft }) {
     if (step === 1) return !!data.noticeType;
     if (step === 2) return [data.senderName, data.senderPhone, data.senderAddress, data.senderCity, data.senderState].every((value) => value.trim());
     if (step === 3) return data.respondentName.trim() && data.respondentAddress.trim();
-    if (step === 4) return data.grievanceDetails.trim().length >= 20;
+    if (step === 4) return Boolean(data.grievanceDetails.trim());
     return true;
   };
 
@@ -273,7 +374,7 @@ function NoticeEditor({ initialCaseId, initialDraft }) {
         <StepIndicator current={step} />
 
         {/* Step content */}
-        <fieldset disabled={saving} className="card min-w-0 p-6 md:p-8">
+        <fieldset disabled={saving || Boolean(agentAction)} className="card min-w-0 p-6 md:p-8">
           {/* Step 1: Notice Type */}
           {step === 1 && (
             <div>
@@ -388,12 +489,13 @@ function NoticeEditor({ initialCaseId, initialDraft }) {
                   <textarea
                     value={data.grievanceDetails}
                     onChange={(e) => update('grievanceDetails', e.target.value)}
-                    rows={6}
-                    placeholder="On [date], I purchased [product/service] from [respondent]. Despite repeated requests, [describe the problem in detail]..."
+                    rows={4}
+                    maxLength={4000}
+                    placeholder="For example, refund of security deposit"
                     className="input-field resize-none"
                     aria-label="Grievance details"
                   />
-                  <p className="text-xs text-gray-400 mt-1">{data.grievanceDetails.length} characters (minimum 20 required)</p>
+                  <p className="text-xs text-gray-500 mt-1">A short description is enough to start.</p>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -424,6 +526,54 @@ function NoticeEditor({ initialCaseId, initialDraft }) {
                     />
                   </div>
                 </div>
+                <section className="rounded-xl border border-navy-100 bg-navy-50 p-4">
+                  <h3 className="font-semibold text-navy-700">AI-assisted drafting</h3>
+                  <button
+                    type="button"
+                    className="btn-secondary mt-3 text-sm disabled:opacity-50"
+                    onClick={analyzeNotice}
+                    disabled={!data.grievanceDetails.trim() || data.grievanceDetails.trim().length > 4000}
+                  >
+                    {agentAction === 'analyze' ? 'Analyzing…' : analysis?.needs_clarification ? 'Analyze with follow-up' : 'Analyze issue'}
+                  </button>
+                  {(analysis?.needs_clarification || data.clarification) && (
+                    <label className="mt-4 block text-sm text-navy-700">
+                      {analysis?.follow_up || 'Additional facts'}
+                      <textarea
+                        className="input-field mt-2"
+                        rows={2}
+                        maxLength={1000}
+                        value={data.clarification || ''}
+                        onChange={(event) => update('clarification', event.target.value)}
+                      />
+                    </label>
+                  )}
+                  {analysis?.category && (
+                    <div className="mt-4 space-y-3 text-sm text-gray-700">
+                      <p role="status">Suggested category: <strong>{CATEGORY_LABELS[analysis.category]}</strong></p>
+                      {user ? (
+                        <>
+                          <label className="flex items-start gap-2">
+                            <input type="checkbox" className="mt-1" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />
+                            <span>
+                              {analysis.category === 'rental_deposit'
+                                ? 'I reviewed the facts and requested action above. Use these details in the rental deposit notice.'
+                                : analysis.provider === 'openai'
+                                ? 'I reviewed the facts and agree to send the description, follow-up, demand, and amount to OpenAI. Leave names, addresses, and contact details out of those fields.'
+                                : 'I reviewed the facts and want to draft the notice using Ollama on this computer.'}
+                            </span>
+                          </label>
+                          <button type="button" className="btn-primary text-sm disabled:opacity-50" disabled={!confirmed} onClick={generateNotice}>
+                            {agentAction === 'generate' ? 'Generating draft…' : analysis.category === 'rental_deposit' ? 'Generate notice draft' : 'Generate AI draft'}
+                          </button>
+                        </>
+                      ) : (
+                        <p>Sign in to generate an AI draft. You can use the manual preview below.</p>
+                      )}
+                    </div>
+                  )}
+                  {agentError && <p role="alert" className="mt-3 text-sm text-red-700">{agentError}</p>}
+                </section>
               </div>
             </div>
           )}
@@ -438,17 +588,42 @@ function NoticeEditor({ initialCaseId, initialDraft }) {
                 </div>
                 <button
                   onClick={handleDownload}
-                  className="btn-primary text-sm"
+                  disabled={Boolean(wordingIncomplete)}
+                  className="btn-primary text-sm disabled:opacity-50"
                   aria-label="Download notice as PDF"
                 >
                   <Download className="w-4 h-4" />
                   Print / Save PDF
                 </button>
               </div>
+              {data.wording && (
+                <details className="mb-5 rounded-xl border border-navy-100 p-4">
+                  <summary className="cursor-pointer text-sm font-semibold text-navy-700">Edit draft wording</summary>
+                  <div className="mt-3 space-y-3">
+                    {[
+                      ['subject', 'Subject', 250, 2],
+                      ['background', 'Statement of facts', 5002, 4],
+                      ['request', 'Demand for resolution', 3000, 4],
+                    ].map(([field, label, limit, rows]) => (
+                      <label key={field} className="block text-sm text-gray-700">
+                        {label}
+                        <textarea
+                          className="input-field mt-1"
+                          maxLength={limit}
+                          rows={rows}
+                          value={data.wording[field]}
+                          onChange={(event) => update('wording', { ...data.wording, [field]: event.target.value })}
+                        />
+                      </label>
+                    ))}
+                  </div>
+                </details>
+              )}
+              {wordingIncomplete && <p role="alert" className="mb-3 text-sm text-red-700">Enter a subject and request before saving or printing.</p>}
               <NoticePreview data={data} />
               <div className="disclaimer-bar mt-6">
                 <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
-                <p className="text-xs">Please review this notice with a qualified lawyer before sending. This is AI-generated and does not constitute legal advice.</p>
+                <p className="text-xs">Check every statement against your records before sending. Please have a qualified lawyer review this draft.</p>
               </div>
             </div>
           )}
@@ -456,7 +631,7 @@ function NoticeEditor({ initialCaseId, initialDraft }) {
           {data.noticeType && (
             <div className="mt-6 flex flex-wrap items-center gap-3">
               {user ? (
-                <button type="button" onClick={saveDraft} className="btn-secondary text-sm" disabled={saving}>
+                <button type="button" onClick={saveDraft} className="btn-secondary text-sm disabled:opacity-50" disabled={saving || Boolean(wordingIncomplete)}>
                   {saving ? 'Saving…' : 'Save draft'}
                 </button>
               ) : (
@@ -485,7 +660,7 @@ function NoticeEditor({ initialCaseId, initialDraft }) {
                 disabled={!canProceed()}
                 className="btn-primary text-sm disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                Next <ChevronRight className="w-4 h-4" />
+                {step === 4 ? 'Preview notice' : 'Next'} <ChevronRight className="w-4 h-4" />
               </button>
             ) : (
               <button onClick={startOver} className="btn-outline text-sm">

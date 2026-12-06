@@ -132,6 +132,56 @@
   @apply bg-navy-500;
 }
 
+.notice-sheet {
+  width: min(100%, 210mm);
+  margin-inline: auto;
+  padding: clamp(1.25rem, 5vw, 3.5rem);
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #111;
+  font: 1rem/1.5 "Times New Roman", Times, serif;
+  overflow-wrap: anywhere;
+}
+
+.notice-letterhead {
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid #222;
+  text-align: center;
+  line-height: 1.35;
+}
+
+.notice-sender-name {
+  font-size: 1.3em;
+  font-weight: 700;
+}
+
+.notice-title {
+  margin: 1.65rem 0 1.5rem;
+  text-align: center;
+  font-size: 1.55em;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+}
+
+.notice-clauses {
+  list-style: decimal outside;
+  padding-left: 1.5em;
+}
+
+.notice-clauses > li {
+  margin-bottom: 0.8em;
+  padding-left: 0.2em;
+  white-space: pre-line;
+  orphans: 2;
+  widows: 2;
+}
+
+@page legal-notice {
+  size: A4 portrait;
+  margin: 20mm 22mm;
+}
+
 @media print {
   #root:has(#notice-preview) *:not(#notice-preview, #notice-preview *, :has(#notice-preview)) {
     display: none !important;
@@ -153,4 +203,16 @@
     animation: none !important;
     overflow: visible !important;
   }
+
+  #notice-preview {
+    page: legal-notice;
+    font-size: 12pt;
+  }
+
+  .notice-letterhead,
+  .notice-title {
+    break-inside: avoid;
+    break-after: avoid;
+  }
+
 }

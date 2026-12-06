@@ -1,0 +1,49 @@
+split	category	scenario	english	hinglish	hindi
+train	rental_deposit	deposit_after_moving	My landlord has not returned the security deposit after I moved out	Landlord ghar khali karne ke baad security deposit nahi de raha	मकान खाली करने के बाद मकान मालिक ने जमानत राशि नहीं लौटाई
+train	rental_deposit	refundable_flat_advance	The owner is keeping the refundable advance I paid for my rented flat	Flat ka refundable advance malik ne rok liya hai	मकान मालिक ने किराये के फ्लैट की वापसी योग्य अग्रिम राशि रोक ली है
+train	rental_deposit	unexplained_deductions	My landlord deducted money from my rental deposit without explaining	Kiraye ke deposit se bina bataye paise kaat liye	मकान मालिक ने किराये की जमा राशि से बिना कारण बताए पैसे काट लिए
+train	rental_deposit	lease_end_refund	The lease ended and I want my tenancy deposit back	Rent agreement khatam ho gaya ab deposit wapas chahiye	किराये का अनुबंध समाप्त हो गया और मुझे सुरक्षा जमा वापस चाहिए
+train	rental_deposit	keys_returned	I handed back the keys but the landlord still has my deposit	Chaabi dene ke baad bhi makan malik ke paas deposit hai	चाबियां सौंपने के बाद भी मकान मालिक ने मेरा डिपॉजिट नहीं लौटाया
+train	rental_deposit	rented_room_deposit	Refund of security for my rented room	Room ka rent wala security wapas chahiye	किराये के कमरे की सिक्योरिटी वापस चाहिए
+train	rental_deposit	return_hostel_room_deposit	The hostel is withholding my refundable room deposit	Hostel room ka deposit hostel wale nahi lauta rahe	छात्रावास ने कमरे की वापसी योग्य जमा राशि रोक ली
+validation	rental_deposit	pg_deposit	The paying guest accommodation has not given back my deposit	PG ka security deposit wapis nahi mila	पीजी संचालक ने कमरे की सुरक्षा राशि वापस नहीं दी
+validation	rental_deposit	lease_deposit_partial	The landlord returned only part of the rental deposit	Makan malik ne rent deposit ka sirf aadha paisa diya	मकान मालिक ने किराये की जमानत का केवल आधा पैसा लौटाया
+test	rental_deposit	landlord_context	Landlord deposit dispute: refund of security	Makan malik ke saath dispute: securty wapas do	मकान मालिक से विवाद है, किराये की सिक्योरिटी वापस चाहिए
+test	rental_deposit	renewal_denial	The property owner refused to refund the lease deposit when I declined renewal	Maine lease renew nahi ki to owner ne kiraye ka deposit rok diya	किराया अनुबंध नहीं बढ़ाने पर मकान मालिक ने जमानत राशि रोक ली
+test	rental_deposit	broken_lock	The landlord kept the rental security amount for a broken lock	Kharab lock ke naam par rent ka security rok liya	खराब ताले के नाम पर मकान मालिक ने सुरक्षा जमा वापस नहीं किया
+train	consumer_refund	damaged_delivery	The seller refused a refund for a damaged product	Seller ne kharab product ka refund dene se mana kiya	दुकानदार ने खराब सामान के पैसे वापस करने से मना किया
+train	consumer_refund	late_online_order	My online order never arrived and I want a refund	Online order deliver nahi hua aur refund chahiye	ऑनलाइन ऑर्डर नहीं मिला और मुझे पैसे वापस चाहिए
+train	consumer_refund	wrong_item	The online store sent the wrong item and will not return my money	Galat item bheja aur shopping wale paise nahi lauta rahe	ऑनलाइन दुकान ने गलत सामान भेजा और भुगतान वापस नहीं किया
+train	consumer_refund	cancelled_order	I cancelled my purchase but the merchant has not refunded me	Order cancel hua lekin merchant ne refund nahi diya	ऑर्डर रद्द हो गया लेकिन विक्रेता ने पैसे नहीं लौटाए
+train	consumer_refund	defective_new_appliance	My new washing machine is defective and the shop refuses a refund	Nayi washing machine kharab hai shop refund nahi de rahi	नई वॉशिंग मशीन खराब है और दुकान पैसे वापस नहीं कर रही
+train	consumer_refund	returned_order	I returned the product and the store kept my payment	Product return kar diya par dukaan ne payment wapas nahi kiya	सामान वापस कर दिया लेकिन दुकान ने भुगतान वापस नहीं किया
+train	consumer_refund	duplicate_purchase_charge	The store charged twice for one purchase and will not refund the extra payment	Dukaan ne ek order ka do baar paisa liya aur refund nahi diya	दुकान ने एक खरीद के लिए दो बार पैसे लिए और अतिरिक्त भुगतान वापस नहीं किया
+validation	consumer_refund	missing_parts	The seller sent a product with missing parts and refuses to refund it	Product ke parts missing hain aur seller refund nahi de raha	सामान के कुछ हिस्से गायब हैं और विक्रेता पैसे वापस नहीं कर रहा
+validation	consumer_refund	prepaid_unshipped	I prepaid for a product that the store never shipped and want my money back	Prepaid order shop ne bheja hi nahi paise wapas chahiye	पैसे देने के बाद भी दुकान ने सामान नहीं भेजा, भुगतान वापस चाहिए
+test	consumer_refund	faulty_phone	The retailer will not refund my faulty phone	Dukaan se faulty mobile mila refnd chahiye	खराब मोबाइल के लिए दुकानदार भुगतान वापस नहीं कर रहा
+test	consumer_refund	damaged_furniture	My furniture arrived damaged and the online seller denied my refund	Damaged furniture mila online seller refund nahi de raha	क्षतिग्रस्त फर्नीचर मिला और ऑनलाइन विक्रेता ने पैसे लौटाने से मना किया
+test	consumer_refund	undelivered_paid_item	The merchant took payment for an item that was never delivered	Merchant ne payment le li par item deliver nahi kiya	विक्रेता ने भुगतान लिया लेकिन सामान पहुंचाया नहीं
+train	unpaid_salary	two_months_wages	My employer owes me two months of salary	Company ne do mahine ki salary nahi di	कंपनी ने दो महीने का वेतन नहीं दिया
+train	unpaid_salary	final_wages_after_resigning	I resigned and the employer has still not paid my final wages	Resign karne ke baad employer ne aakhri salary nahi di	इस्तीफा देने के बाद नियोक्ता ने आखिरी महीने का वेतन नहीं दिया
+train	unpaid_salary	partial_pay	The employer paid only half of my monthly salary	Company ne aadhi salary di baaki baki hai	कंपनी ने आधा वेतन दिया और बाकी भुगतान रोक लिया
+train	unpaid_salary	wages_pending_after_contract	My employment contract ended but my wages are still pending	Job contract khatam ho gaya par wages abhi pending hain	नौकरी का अनुबंध खत्म हो गया लेकिन मजदूरी अब भी बकाया है
+train	unpaid_salary	missed_payday	Payday passed and my employer has not transferred my salary	Salary ki date nikal gayi company ne paise nahi diye	वेतन की तारीख निकल गई और नियोक्ता ने भुगतान नहीं किया
+train	unpaid_salary	shift_wages	The employer has not paid me for the shifts I worked	Jitni shifts kaam ki company ne unki wages nahi di	काम की गई पालियों की मजदूरी नियोक्ता ने नहीं दी
+train	unpaid_salary	termination_last_month	After termination my company stopped my last month's pay	Naukri se nikalne ke baad company ne pichle mahine ki salary rok di	नौकरी से निकालने के बाद कंपनी ने पिछले महीने का वेतन रोक दिया
+validation	unpaid_salary	last_paycheck	The employer is holding my last paycheck	Employer ne meri last salary atka di	नियोक्ता ने मेरा आखिरी वेतन रोक रखा है
+validation	unpaid_salary	multiple_late_payrolls	My employer has missed three payrolls	Teen salary cycles se company ne payment nahi kiya	कंपनी ने तीन बार वेतन का भुगतान नहीं किया
+test	unpaid_salary	probation_pay	My employer never paid my salary for the probation period	Probation ki salry company ne nahi di	कंपनी ने परिवीक्षा अवधि का वेतन नहीं दिया
+test	unpaid_salary	factory_wages	The factory has not paid my wages for the last month	Factory walo ne pichle mahine ki mazdoori nahi di	फैक्ट्री ने पिछले महीने की मजदूरी नहीं दी
+test	unpaid_salary	month_end_bank_transfer	My monthly salary was due but my employer hasn't transferred it	Mahine ka vetan due tha par employer ne transfer nahi kiya	मासिक वेतन देय था लेकिन नियोक्ता ने भुगतान नहीं किया
+train	other	custody	I want to ask about child custody	Child custody ke baare mein poochna hai	मैं बच्चे की अभिरक्षा के बारे में पूछना चाहता हूं
+train	other	property_boundary	My neighbour moved the boundary wall	Padosi ne zameen ki boundary badal di	पड़ोसी ने जमीन की सीमा दीवार बदल दी
+train	other	cyber_payment_scam	I lost money to an online payment scam	UPI scam mein paise chale gaye	ऑनलाइन भुगतान की धोखाधड़ी में मेरे पैसे चले गए
+train	other	vague_money	Need my money back	Mere paise wapas chahiye	मुझे मेरा पैसा वापस चाहिए
+train	other	cheque	The cheque I received bounced	Mujhe mila cheque bounce ho gaya	मुझे मिला चेक बाउंस हो गया
+train	other	workplace_bullying	My supervisor keeps harassing me at work	Office mein boss mujhe pareshan kar raha hai	दफ्तर में प्रबंधक मुझे परेशान कर रहा है
+train	other	rti_request	How can I request public records through RTI	RTI ka application kaise karu	सूचना के अधिकार का आवेदन कैसे करूं
+validation	other	ambiguous_advance	Return of advance payment	Advance ka paisa wapas	अग्रिम भुगतान की वापसी
+validation	other	car_booking_deposit	My car dealer kept my vehicle booking deposit	Car booking ka deposit dealer ne rok liya	कार बुकिंग की जमा राशि डीलर ने रोक ली
+test	other	ambiguous_security	Refund of security	Security wapas	सिक्योरिटी वापस चाहिए
+test	other	personal_loan	My friend is refusing to repay a personal loan	Dost udhaar wapas nahi de raha	दोस्त उधार के पैसे वापस नहीं दे रहा
+test	other	tenant_repair	The landlord won't fix the leaking roof	Makan malik chhat ka leak theek nahi karwa raha	मकान मालिक छत से रिसाव ठीक नहीं करवा रहा
